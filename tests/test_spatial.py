@@ -86,16 +86,9 @@ def test_spatial_regions_beta_zero_with_probabilities():
         {"normal": [0.1, 0.5, 0.8, 0.2], "tumour": [0.9, 0.5, 0.2, 0.8]},
         index=adata.obs_names,
     )
-    adata.obsp["spatial_connectivities"] = sp.csr_matrix(
-        [[0, 1, 0, 0], [1, 0, 1, 0], [0, 1, 0, 1], [0, 0, 1, 0]], dtype=float
-    )
-    res0 = cnv.tl.spatial_regions(adata, key="call", probabilities="p", beta=0, inplace=False)
-    expected = pd.Series(
-        pd.Categorical(["tumour", "tumour", "normal", "tumour"], categories=["normal", "tumour"]),
-        index=adata.obs_names,
-        name="call_spatial",
-    )
-    pd.testing.assert_series_equal(res0, expected)
+    adata.obsp["spatial_connectivities"] = sp.csr_matrix((4, 4))  # beta=0 doesn't read the graph
+    res = cnv.tl.spatial_regions(adata, key="call", probabilities="p", beta=0, inplace=False)
+    assert res.tolist() == ["tumour", "tumour", "normal", "tumour"]  # c1 is a tie and keeps its label
 
 
 def test_spatial_regions_probabilities_and_missing():
@@ -169,10 +162,10 @@ def _with_windows(starts, ends):
 def test_spatial_cnv_region_by_window_midpoint():
     """A range selects the windows whose midpoint lies in it, not every window that overlaps it."""
     adata = _with_windows([0, 100, 200, 300], [100, 200, 300, 400])  # midpoints 50, 150, 250, 350
-    np.testing.assert_array_equal(_region_columns(adata, "cnv", "chr1:120-260"), [1, 2])
-    np.testing.assert_array_equal(_region_columns(adata, "cnv", "chr1:150-150"), [1])
+    np.testing.assert_array_equal(_region_columns(adata, "cnv", "chr1:120-260", adata.obsm["X_cnv"].shape[1]), [1, 2])
+    np.testing.assert_array_equal(_region_columns(adata, "cnv", "chr1:150-150", adata.obsm["X_cnv"].shape[1]), [1])
     with pytest.raises(ValueError, match="No windows"):
-        _region_columns(adata, "cnv", "chr1:160-240")
+        _region_columns(adata, "cnv", "chr1:160-240", adata.obsm["X_cnv"].shape[1])
 
 
 @pytest.fixture

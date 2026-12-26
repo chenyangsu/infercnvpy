@@ -144,7 +144,8 @@ def spatial_regions(
         :class:`~pandas.DataFrame` with the categories as columns). Rows are normalized to sum
         to 1. Default: use the label-flip penalty.
     beta
-        Strength of the spatial prior. `0` returns the input labels (or the most probable class).
+        Strength of the spatial prior. `0` returns the input labels, or with `probabilities` the most probable class
+        (ties keep the input label).
     n_iter
         Maximum number of ICM sweeps.
     key_added
