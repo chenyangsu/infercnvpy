@@ -195,12 +195,8 @@ def spatial_regions(
     before = labels.copy()
     start = log.debug("spatial_regions: %d cells, %d classes, beta=%g", adata.n_obs, k, beta)
     n_sweeps, converged = 0, True
-    if beta > 0:
+    if beta > 0 or probabilities is not None:  # at beta=0, ICM gives each cell its most probable class
         n_sweeps, converged = _icm(W.indptr, W.indices, W.data, unary, labels, float(beta), n_iter)
-    elif probabilities is not None and adata.n_obs > 0 and k > 0:
-        best = np.argmin(unary, axis=1)
-        keep_tie = unary[np.arange(adata.n_obs), labels] == unary[np.arange(adata.n_obs), best]
-        labels = np.where(keep_tie, labels, best)
     n_changed = int(np.count_nonzero(labels != before))
     log_result(
         "spatial_regions",
